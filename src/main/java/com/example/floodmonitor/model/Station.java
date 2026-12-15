@@ -2,92 +2,50 @@ package com.example.floodmonitor.model;
 
 public class Station {
     private String id;
-    private String stationName;
-    private String timestamp;
-    private double waterLevel;
-    private double waterTemperature;
-    private String unit;
-    private double niederschlag;
-    private double flowRate;
-    private StationStatus stas;
-    private double batteryLevel;
+    private String name;
+    private String river;
+    private Location location;
+    private double normalWaterLevel;   // in cm
+    private double warningWaterLevel;  // in cm
+    private double criticalWaterLevel; // in cm
+    private boolean isActive;
 
     public Station() {}
 
-    public Station(String id, String stationName, String timestamp, double waterLevel,
-                   double waterTemperature, String unit, double niederschlag, double batteryLevel) {
+    public Station(String id, String name, String river, Location location,
+                   double normalWaterLevel, double warningWaterLevel,
+                   double criticalWaterLevel, boolean isActive) {
         this.id = id;
-        this.stationName = stationName;
-        this.timestamp = timestamp;
-        this.unit = unit;
-        this.niederschlag = niederschlag;
-        this.batteryLevel = batteryLevel;
-        setWaterLevel(waterLevel);
-        setWaterTemperature(waterTemperature);
+        this.name = name;
+        this.river = river;
+        this.location = location;
+        this.normalWaterLevel = normalWaterLevel;
+        this.warningWaterLevel = warningWaterLevel;
+        this.criticalWaterLevel = criticalWaterLevel;
+        this.isActive = isActive;
     }
 
-    private void updateStatus() {
-        if (this.batteryLevel <= 10) {
-            this.stas = StationStatus.MAINTENANCE;
-        } else if (this.waterLevel < 5) {
-            this.stas = StationStatus.NORMAL;
-        } else if (this.waterLevel >= 5 && this.waterLevel < 8) {
-            this.stas = StationStatus.WARNING;
-        } else if (this.waterLevel >= 8) {
-            this.stas = StationStatus.CRITICAL;
-        } else {
-            this.stas = StationStatus.UNKNOWN;
-        }
-    }
-
-    // Getter und Setter (damit der SimulationService keine Fehler mehr wirft)
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
 
-    public String getStationName() { return stationName; }
-    public void setStationName(String stationName) { this.stationName = stationName; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
-    public String getTimestamp() { return timestamp; }
-    public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
+    public String getRiver() { return river; }
+    public void setRiver(String river) { this.river = river; }
 
-    public double getWaterLevel() { return waterLevel; }
-    public void setWaterLevel(double waterLevel) {
-        if (waterLevel >= 0) {
-            this.waterLevel = waterLevel;
-            updateStatus();
-        }
-    }
+    public Location getLocation() { return location; }
+    public void setLocation(Location location) { this.location = location; }
 
-    public double getWaterTemperature() { return waterTemperature; }
-    public void setWaterTemperature(double waterTemperature) {
-        if (waterTemperature >= 0 && waterTemperature <= 100) {
-            this.waterTemperature = waterTemperature;
-        }
-    }
+    public double getNormalWaterLevel() { return normalWaterLevel; }
+    public void setNormalWaterLevel(double normalWaterLevel) { this.normalWaterLevel = normalWaterLevel; }
 
-    public String getUnit() { return unit; }
-    public void setUnit(String unit) { this.unit = unit; }
+    public double getWarningWaterLevel() { return warningWaterLevel; }
+    public void setWarningWaterLevel(double warningWaterLevel) { this.warningWaterLevel = warningWaterLevel; }
 
-    public double getNiederschlag() { return niederschlag; }
-    public void setNiederschlag(double niederschlag) {
-        this.niederschlag = Math.max(0, niederschlag);
-    }
+    public double getCriticalWaterLevel() { return criticalWaterLevel; }
+    public void setCriticalWaterLevel(double criticalWaterLevel) { this.criticalWaterLevel = criticalWaterLevel; }
 
-    public double getFlowRate() { return flowRate; }
-    public void setFlowRate(double flowRate) {
-        if (flowRate >= 0) {
-            this.flowRate = flowRate;
-        }
-    }
-
-    public double getBatteryLevel() { return batteryLevel; }
-    public void setBatteryLevel(double batteryLevel) {
-        if (batteryLevel >= 0 && batteryLevel <= 100) {
-            this.batteryLevel = batteryLevel;
-            updateStatus();
-        }
-    }
-
-    public StationStatus getStas() { return stas; }
-    public void setStas(StationStatus stas) { this.stas = stas; }
+    public boolean isActive() { return isActive; }
+    public void setActive(boolean active) { isActive = active; }
 }
