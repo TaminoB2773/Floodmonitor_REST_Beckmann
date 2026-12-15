@@ -1,126 +1,125 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FloodMonitor Dashboard</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f6f9;
-            margin: 0;
-            padding: 20px;
-            color: #333;
-        }
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            background: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        h1 {
-            color: #0056b3;
-            text-align: center;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        th, td {
-            padding: 12px;
-            border-bottom: 1px solid #ddd;
-            text-align: left;
-        }
-        th {
-            background-color: #0056b3;
-            color: white;
-        }
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-        .status-alert {
-            color: #dc3545;
-            font-weight: bold;
-        }
-        .status-ok {
-            color: #28a745;
-            font-weight: bold;
-        }
-        .refresh-info {
-            font-size: 0.9em;
-            color: #666;
-            text-align: right;
-            margin-top: 10px;
-        }
-    </style>
-</head>
 <body>
-
 <div class="container">
-    <h1>🌊 FloodMonitor Dashboard</h1>
-    <p style="text-align: center;">Live-Übersicht der Pegelmessstationen</p>
-
+    <h1> FloodMonitor Dashboard</h1>
+    <p style="text-align: center; margin-top: 0;">Live-Übersicht der Pegelmessstationen</p>
+    <div class="controls">
+        <div>
+            <label for="filter-name">Station:</label>
+            <input type="text" id="filter-name" placeholder="z.B. Vienna">
+        </div>
+        <div>
+            <label for="filter-status">Warnstufe:</label>
+            <select id="filter-status">
+                <option value="">Alle</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="WARNING">WARNING</option>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="MAINTENANCE">MAINTENANCE</option>
+                <option value="UNKNOWN">UNKNOWN</option>
+            </select>
+        </div>
+        <div>
+            <label for="format-select">Format (Accept):</label>
+            <select id="format-select">
+                <option value="application/json">JSON (application/json)</option>
+                <option value="application/xml">XML (application/xml)</option>
+            </select>
+        </div>
+        <button id="btn-refresh">Aktualisieren</button>
+    </div>
+    <div id="error-box" class="error-box"></div>
     <table>
         <thead>
         <tr>
             <th>ID</th>
-            <th>Stationsname</th>
-            <th>Wasserstand (m)</th>
-            <th>Status</th>
+            <th>Station</th>
+            <th>Zeitpunkt</th>
+            <th>Wasserstand</th>
+            <th>Durchfluss</th>
+            <th>Niederschlag</th>
+            <th>Akku</th>
+            <th>Status / Warnstufe</th>
         </tr>
         </thead>
         <tbody id="station-table-body">
-        <tr>
-            <td colspan="4" style="text-align: center;">Lade Daten...</td>
-        </tr>
+        <tr><td colspan="8" style="text-align: center;">Lade Daten...</td></tr>
         </tbody>
     </table>
-
-    <div class="refresh-info">Aktualisiert alle 5 Sekunden automatisch</div>
+    <div class="refresh-info" id="status-info">Aktualisiert alle 5 Sekunden automatisch</div>
 </div>
-
 <script>
-    async function fetchStations() {
-        try {
-            const response = await fetch('/api/v1/stations');
-            if (!response.ok) {
-                throw new Error('Netzwerk-Antwort war nicht ok');
+    function loadStations() {
+        const format = $('#format-select').val();
+        const nameFilter = $('#filter-name').val().trim();
+        const statusFilter = $('#filter-status').val();
+        const params = {};
+        if (nameFilter) params.name = nameFilter;
+        if (statusFilter) params.warningLevel = statusFilter;
+        $('#status-info').text('Lade Daten (' + format + ')...');
+        $.ajax({
+            url: '/api/v1/stations',
+            method: 'GET',
+            data: params,
+            headers: { 'Accept': format },
+            dataType: format === 'application/xml' ? 'xml' : 'json',
+            success: function (response) {
+                $('#error-box').hide();
+                let stations = [];
+                if (format === 'application/xml') {
+                    $(response).find('item, Station').each(function () {
+                        const el = $(this);
+                        stations.push({
+                            id: el.find('id').text(),
+                            stationName: el.find('stationName').text(),
+                            timestamp: el.find('timestamp').text(),
+                            waterLevel: parseFloat(el.find('waterLevel').text()),
+                            flowRate: parseFloat(el.find('flowRate').text()),
+                            niederschlag: parseFloat(el.find('niederschlag').text()),
+                            batteryLevel: parseFloat(el.find('batteryLevel').text()),
+                            stas: el.find('stas').text()
+                        });
+                    });
+                } else {
+                    stations = response;
+                }
+                renderTable(stations);
+                $('#status-info').text('Zuletzt aktualisiert (' + format + '): ' + new Date().toLocaleTimeString());
+            },
+            error: function (xhr) {
+                const msg = xhr.responseJSON ? xhr.responseJSON.message : ('HTTP Fehler ' + xhr.status);
+                $('#error-box').text('Fehler beim Laden der Daten: ' + msg).show();
+                $('#status-info').text('Fehler beim Abruf');
             }
-            const stations = await response.json();
-
-            const tbody = document.getElementById('station-table-body');
-            tbody.innerHTML = '';
-
-            stations.forEach(station => {
-                const tr = document.createElement('tr');
-
-                // Hier prüfen wir verschiedene mögliche Namen für das Attribut aus deinem Java-Modell
-                const name = station.name || station.stationName || station.title || 'Unbekannt';
-                const waterLevel = station.waterLevel !== undefined ? station.waterLevel.toFixed(2) : '0.00';
-
-                const isAlert = station.waterLevel > 5.0;
-                const statusText = isAlert ? '⚠️ Alarm' : '✔ Normal';
-                const statusClass = isAlert ? 'status-alert' : 'status-ok';
-
-                tr.innerHTML = `
-                    <td>${station.id}</td>
-                    <td>${name}</td>
-                    <td>${waterLevel} m</td>
-                    <td class="${statusClass}">${statusText}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        } catch (error) {
-            console.error('Fehler beim Laden der Stationen:', error);
-        }
+        });
     }
-
-    fetchStations();
-    setInterval(fetchStations, 5000);
+    function renderTable(stations) {
+        const tbody = $('#station-table-body');
+        tbody.empty();
+        if (!stations || stations.length === 0) {
+            tbody.append('<tr><td colspan="8" style="text-align: center;">Keine Stationen gefunden.</td></tr>');
+            return;
+        }
+        stations.forEach(function (s) {
+            const status = s.stas || 'UNKNOWN';
+            const row = '<tr>' +
+                '<td>' + s.id + '</td>' +
+                '<td>' + s.stationName + '</td>' +
+                '<td>' + (s.timestamp || '-') + '</td>' +
+                '<td>' + Number(s.waterLevel).toFixed(2) + ' m</td>' +
+                '<td>' + Number(s.flowRate).toFixed(1) + ' m³/s</td>' +
+                '<td>' + Number(s.niederschlag).toFixed(1) + ' mm/h</td>' +
+                '<td>' + Number(s.batteryLevel).toFixed(1) + ' %</td>' +
+                '<td><span class="badge status-' + status + '">' + status + '</span></td>' +
+                '</tr>';
+            tbody.append(row);
+        });
+    }
+    $(document).ready(function () {
+        loadStations();
+        $('#btn-refresh, #format-select, #filter-status').on('change click', loadStations);
+        $('#filter-name').on('keyup', loadStations);
+        setInterval(loadStations, 5000);
+    });
 </script>
-
 </body>
 </html>

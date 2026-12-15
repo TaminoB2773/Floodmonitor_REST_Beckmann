@@ -1,6 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FloodMonitor Dashboard</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1100px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        h1 { color: #0056b3; text-align: center; margin-bottom: 5px; }
+        .controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; align-items: center; justify-content: space-between; background: #eef3f8; padding: 12px; border-radius: 6px; }
+        .controls label { font-weight: bold; font-size: 0.9em; }
+        .controls select, .controls input, .controls button { padding: 6px 10px; border-radius: 4px; border: 1px solid #ccc; }
+        .controls button { background: #0056b3; color: white; border: none; cursor: pointer; }
+        .controls button:hover { background: #004494; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background-color: #0056b3; color: white; }
+        tr:hover { background-color: #f8f9fa; }
+        .badge { padding: 4px 8px; border-radius: 4px; color: white; font-weight: bold; font-size: 0.85em; }
+        .status-NORMAL { background-color: #28a745; }
+        .status-WARNING { background-color: #fd7e14; }
+        .status-CRITICAL { background-color: #dc3545; }
+        .status-UNKNOWN { background-color: #6c757d; }
+        .status-MAINTENANCE { background-color: #17a2b8; }
+        .error-box { display: none; background: #f8d7da; color: #721c24; padding: 10px; border-radius: 4px; margin-bottom: 10px; border: 1px solid #f5c6cb; }
+        .refresh-info { font-size: 0.85em; color: #666; text-align: right; margin-top: 10px; }
+    </style>
+</head>
 <body>
 <div class="container">
-    <h1> FloodMonitor Dashboard</h1>
+    <h1>🌊 FloodMonitor Dashboard</h1>
     <p style="text-align: center; margin-top: 0;">Live-Übersicht der Pegelmessstationen</p>
     <div class="controls">
         <div>
