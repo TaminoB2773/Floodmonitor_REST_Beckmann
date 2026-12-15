@@ -1,39 +1,7 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FloodMonitor Dashboard</title>
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
-        .container { max-width: 1100px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h1 { color: #0056b3; text-align: center; margin-bottom: 5px; }
-        .controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; align-items: center; justify-content: space-between; background: #eef3f8; padding: 12px; border-radius: 6px; }
-        .controls label { font-weight: bold; font-size: 0.9em; }
-        .controls select, .controls input, .controls button { padding: 6px 10px; border-radius: 4px; border: 1px solid #ccc; }
-        .controls button { background: #0056b3; color: white; border: none; cursor: pointer; }
-        .controls button:hover { background: #004494; }
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
-        th { background-color: #0056b3; color: white; }
-        tr:hover { background-color: #f8f9fa; }
-        .badge { padding: 4px 8px; border-radius: 4px; color: white; font-weight: bold; font-size: 0.85em; }
-        .status-NORMAL { background-color: #28a745; }      /* Grün */
-        .status-WARNING { background-color: #fd7e14; }     /* Orange */
-        .status-CRITICAL { background-color: #dc3545; }    /* Rot */
-        .status-UNKNOWN { background-color: #6c757d; }     /* Grau */
-        .status-MAINTENANCE { background-color: #17a2b8; } /* Blau-Grau */
-        .error-box { display: none; background: #f8d7da; color: #721c24; padding: 10px; border-radius: 4px; margin-bottom: 10px; border: 1px solid #f5c6cb; }
-        .refresh-info { font-size: 0.85em; color: #666; text-align: right; margin-top: 10px; }
-    </style>
-</head>
 <body>
-
 <div class="container">
-    <h1>🌊 FloodMonitor Dashboard</h1>
+    <h1> FloodMonitor Dashboard</h1>
     <p style="text-align: center; margin-top: 0;">Live-Übersicht der Pegelmessstationen</p>
-
     <div class="controls">
         <div>
             <label for="filter-name">Station:</label>
@@ -59,9 +27,7 @@
         </div>
         <button id="btn-refresh">Aktualisieren</button>
     </div>
-
     <div id="error-box" class="error-box"></div>
-
     <table>
         <thead>
         <tr>
@@ -79,22 +45,17 @@
         <tr><td colspan="8" style="text-align: center;">Lade Daten...</td></tr>
         </tbody>
     </table>
-
     <div class="refresh-info" id="status-info">Aktualisiert alle 5 Sekunden automatisch</div>
 </div>
-
 <script>
     function loadStations() {
         const format = $('#format-select').val();
         const nameFilter = $('#filter-name').val().trim();
         const statusFilter = $('#filter-status').val();
-
         const params = {};
         if (nameFilter) params.name = nameFilter;
         if (statusFilter) params.warningLevel = statusFilter;
-
         $('#status-info').text('Lade Daten (' + format + ')...');
-
         $.ajax({
             url: '/api/v1/stations',
             method: 'GET',
@@ -104,9 +65,7 @@
             success: function (response) {
                 $('#error-box').hide();
                 let stations = [];
-
                 if (format === 'application/xml') {
-                    // XML-Antwort mit jQuery auswerten (Jackson nutzt <item> oder <Station>)
                     $(response).find('item, Station').each(function () {
                         const el = $(this);
                         stations.push({
@@ -123,7 +82,6 @@
                 } else {
                     stations = response;
                 }
-
                 renderTable(stations);
                 $('#status-info').text('Zuletzt aktualisiert (' + format + '): ' + new Date().toLocaleTimeString());
             },
@@ -134,19 +92,34 @@
             }
         });
     }
-
     function renderTable(stations) {
         const tbody = $('#station-table-body');
         tbody.empty();
-
         if (!stations || stations.length === 0) {
             tbody.append('<tr><td colspan="8" style="text-align: center;">Keine Stationen gefunden.</td></tr>');
             return;
         }
-
         stations.forEach(function (s) {
             const status = s.stas || 'UNKNOWN';
-            const row = `
-                <tr>
-                    <td>\${s.id}</td>
-                    <td>\${s.
+            const row = '<tr>' +
+                '<td>' + s.id + '</td>' +
+                '<td>' + s.stationName + '</td>' +
+                '<td>' + (s.timestamp || '-') + '</td>' +
+                '<td>' + Number(s.waterLevel).toFixed(2) + ' m</td>' +
+                '<td>' + Number(s.flowRate).toFixed(1) + ' m³/s</td>' +
+                '<td>' + Number(s.niederschlag).toFixed(1) + ' mm/h</td>' +
+                '<td>' + Number(s.batteryLevel).toFixed(1) + ' %</td>' +
+                '<td><span class="badge status-' + status + '">' + status + '</span></td>' +
+                '</tr>';
+            tbody.append(row);
+        });
+    }
+    $(document).ready(function () {
+        loadStations();
+        $('#btn-refresh, #format-select, #filter-status').on('change click', loadStations);
+        $('#filter-name').on('keyup', loadStations);
+        setInterval(loadStations, 5000);
+    });
+</script>
+</body>
+</html>
